@@ -1,0 +1,13 @@
+# Python
+__pycache__/
+*.pyc
+backend/uploads/
+backend/separated/
+
+# Android
+android-app/build/
+android-app/.gradle/
+android-app/local.properties
+
+# macOS
+.DS_Store

@@ -1,0 +1,24 @@
+{
+  "1771284306143": {
+    "id": "1771284306143",
+    "title": "BBIBBI",
+    "artist": "IU",
+    "duration": 194.41739229024944,
+    "original_file": "BBIBBI_IU_6310.mp3",
+    "vocal_file": "1771284306143_vocal.wav",
+    "instrumental_file": "1771284306143_instrumental.wav",
+    "separated": true,
+    "created_at": "2026-02-16T18:25:06.143771"
+  },
+  "1771301358455": {
+    "id": "1771301358455",
+    "title": "Island In The Sun",
+    "artist": "Weezer",
+    "duration": 213.8093424036281,
+    "original_file": "Island_In_The_Sun_Weezer_6200.mp3",
+    "vocal_file": "1771301358455_vocal.wav",
+    "instrumental_file": "1771301358455_instrumental.wav",
+    "separated": true,
+    "created_at": "2026-02-16T23:09:18.455117"
+  }
+}
