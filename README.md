@@ -9,7 +9,7 @@ A complete end-to-end karaoke system with a web portal for song management, sour
 │              Web Portal (React/HTML)                │
 │  - Upload songs                                     │
 │  - Manage metadata                                  │
-│  - Trigger source separation                       │
+│  - Automatic source separation on upload           │
 └────────────────┬────────────────────────────────────┘
                  │
                  ▼
@@ -58,22 +58,27 @@ python run.py
 ```
 
 **Key Endpoints:**
-- `POST /api/songs` - Upload a song
+- `POST /api/auth/signup` - Create account (username + PIN)
+- `POST /api/auth/login` - Log in and receive bearer token
 - `GET /api/songs` - List all songs
-- `POST /api/songs/<id>/separate` - Trigger source separation
+- `POST /api/songs` - Upload song and automatically separate sources
 - `GET /api/songs/<id>/instrumental` - Get instrumental audio
 - `GET /api/songs/<id>/vocal` - Get vocal reference
 - `POST /api/voice/analyze` - Analyze voice recording
+- `POST /api/history` - Save singing result history
+- `GET /api/history` - List current user's singing history
 
 ### 2. Web Portal
 
 **Location:** `/web-portal/index.html`
 
 **Features:**
+- Username + PIN signup/login
 - Song upload interface
 - Metadata input (title, artist)
-- Song management and deletion
+- Song management and deletion (user-scoped)
 - Source separation status tracking
+- Singing history view (time, song, analysis result)
 - Clean, responsive UI
 
 **Usage:**
@@ -91,11 +96,14 @@ python -m http.server 8000
 **Location:** `/android-app/`
 
 **Features:**
+- Login before accessing songs
 - Browse and search songs
 - Real-time playback with volume mixing
+- Pause/resume playback button
 - Voice recording during singing
-- Automatic voice analysis
+- Automatic voice analysis when song ends
 - Voice type classification and note range display
+- History submission after each completed analysis
 
 **Architecture:**
 - MainActivity: Browse available songs
@@ -162,13 +170,26 @@ Range Span: 785 Hz
 - pip
 - (Optional) Android SDK for building app
 
+### Docker Quick Start
+
+```bash
+# From repo root
+docker compose up --build
+
+# Web portal
+# http://localhost:8000
+#
+# Backend API
+# http://localhost:5001/api/health
+```
+
 ### 1. Start Backend
 
 ```bash
 cd backend
 pip install -r requirements.txt
 python run.py
-# Server runs on http://localhost:5000
+# Server runs on http://localhost:5001
 ```
 
 ### 2. Open Web Portal
@@ -190,12 +211,11 @@ python -m http.server 8000
 3. Select an MP3/WAV file
 4. Click "Upload Song"
 
-### 4. Separate Audio
+### 4. Separation Runs Automatically
 
-1. Go to "Manage Songs" tab
-2. Click "Separate Audio" on any uploaded song
-3. Wait for processing (takes ~30 seconds for 3-minute song)
-4. Status changes to "✓ Separated"
+1. Upload starts source separation immediately
+2. Wait for processing (takes ~30 seconds for 3-minute song)
+3. Song status changes to "✓ Separated" when done
 
 ### 5. Build & Run Android App
 
@@ -214,13 +234,14 @@ gradle assembleDebug
 ### 6. Test on Android
 
 1. Launch the app
-2. You'll see a list of uploaded songs
-3. Select a song → SingingActivity opens
-4. Adjust balance slider (left = more instrumental, right = more vocals)
-5. Click "Start Singing 🎤"
-6. Sing along to the backing track
-7. Click "Stop & Analyze"
-8. See your voice type and note range
+2. Sign up or log in with username + PIN
+3. You'll see your own uploaded songs
+4. Select a song → SingingActivity opens
+5. Adjust balance slider (left = more instrumental, right = more vocals)
+6. Click "Start Singing 🎤"
+7. Use Pause/Resume to control playback when needed
+8. When song ends, analysis is shown automatically
+9. See your voice type and note range
 
 ## File Structure
 
@@ -334,7 +355,7 @@ python -c "from demucs.pretrained import get_model; get_model('htdemucs')"
 ```
 
 **Android won't connect to backend:**
-- Ensure backend is running on `localhost:5000`
+- Ensure backend is running on `localhost:5001`
 - Android emulator uses `10.0.2.2` to access host localhost
 - Real device: use your machine's IP address
 

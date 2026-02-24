@@ -78,7 +78,7 @@ cd backend
 pip install -r requirements.txt
 python run.py
 ```
-Backend runs on: `http://localhost:5000`
+Backend runs on: `http://localhost:5001`
 
 ### 2. Open Web Portal
 ```bash
@@ -93,7 +93,7 @@ cd web-portal && python -m http.server 8000
 - Enter title and artist
 - Select MP3/WAV file
 - Click "Upload"
-- Click "Separate Audio" to extract vocals/instrumentals
+- Separation starts automatically after upload
 
 ---
 
@@ -198,7 +198,8 @@ POST   /api/voice/analyze               Analyze recorded voice
 
 ### Processing
 ```
-POST   /api/songs/<id>/separate         Trigger source separation
+POST   /api/songs                       Upload + automatic source separation
+POST   /api/songs/<id>/separate         Optional manual re-run separation
 ```
 
 ### Health
@@ -263,7 +264,7 @@ Tests:
 
 ### Manual Testing
 1. Upload a song via web portal
-2. Run source separation
+2. Wait for automatic source separation
 3. Check separated files in `backend/separated/`
 4. Run voice analysis test
 
@@ -279,11 +280,7 @@ Web Portal → Upload Form → Select File
                 ↓
             Save File + Extract Duration
                 ↓
-            Return Song ID
-                ↓
-            Click "Separate Audio"
-                ↓
-            Backend API (POST /songs/<id>/separate)
+            Save file + run separation automatically
                 ↓
             Demucs Processing (~30-60 sec)
                 ↓
@@ -341,7 +338,7 @@ Android App → Browse Songs
 ## 🔧 Troubleshooting
 
 ### Backend Issues
-- **Port 5000 in use:** Kill process or use different port
+- **Port 5001 in use:** Kill process or use different port
 - **Demucs not found:** Run `python -c "from demucs.pretrained import get_model; get_model('htdemucs')" `
 - **Permission denied:** Use `python backend/run.py` instead of `./run.py`
 

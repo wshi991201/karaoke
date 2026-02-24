@@ -24,10 +24,10 @@
 │  ┌──────────────▼────────────────────────────────▼──────────────────┐    │
 │  │                                                                  │    │
 │  │             BACKEND API - Flask (Python)                        │    │
-│  │             Running on: http://localhost:5000                   │    │
+│  │             Running on: http://localhost:5001                   │    │
 │  │                                                                  │    │
 │  │  ┌────────────────────────────────────────────────────────┐    │    │
-│  │  │            REST API Endpoints (12 total)              │    │    │
+│  │  │            REST API Endpoints (9 total)               │    │    │
 │  │  │                                                        │    │    │
 │  │  │  Song Management:                                     │    │    │
 │  │  │  ├─ POST   /api/songs              (Upload)           │    │    │
@@ -36,7 +36,7 @@
 │  │  │  └─ DELETE /api/songs/<id>/delete  (Remove)           │    │    │
 │  │  │                                                        │    │    │
 │  │  │  Audio Processing:                                    │    │    │
-│  │  │  ├─ POST   /api/songs/<id>/separate (Separate)       │    │    │
+│  │  │  ├─ POST   /api/songs (Upload + Auto-Separate)       │    │    │
 │  │  │  ├─ GET    /api/songs/<id>/instrumental (Stream)      │    │    │
 │  │  │  └─ GET    /api/songs/<id>/vocal (Stream)             │    │    │
 │  │  │                                                        │    │    │
@@ -118,16 +118,13 @@ USER UPLOADS SONG (Web Portal)
                  │
                  ▼
     ┌─────────────────────────────────────────┐
-    │ Web Portal displays:                    │
-    │ "Song uploaded successfully!"           │
-    │ Status: Pending → Ready to separate    │
-    └────────────┬────────────────────────────┘
-                 │
-                 │ [User clicks "Separate Audio"]
+    │ Backend runs separation immediately   │
+    │ after upload (same request)           │
+    └────────────┬──────────────────────────┘
                  │
                  ▼
     ┌──────────────────────────────────────┐
-    │ POST /api/songs/<id>/separate        │
+    │ POST /api/songs                      │
     │ └─> Backend receives request          │
     │     • Load original audio            │
     │     • Apply Demucs model             │

@@ -7,6 +7,16 @@
 - pip package manager
 - ~2GB free disk space (for Demucs model)
 
+### Fastest Option (Docker)
+
+```bash
+# From repository root
+docker compose up --build
+```
+
+- Web Portal: `http://localhost:8000`
+- Backend API: `http://localhost:5001/api/health`
+
 ### Step 1: Install Backend Dependencies (2 min)
 
 ```bash
@@ -29,7 +39,7 @@ python run.py
 
 You should see:
 ```
- * Running on http://0.0.0.0:5000
+ * Running on http://[::]:5001
  * Press CTRL+C to quit
 ```
 
@@ -55,20 +65,20 @@ You should see the purple karaoke portal UI.
 
 **Without leaving the browser:**
 
-1. Click "Upload Song" tab
-2. Enter:
+1. Open "Account" tab
+2. Create account (username + PIN) or log in
+3. Click "Upload Song" tab
+4. Enter:
    - Title: "Test Song"
    - Artist: "Test Artist"
-3. Select any MP3 or WAV file from your computer
-4. Click "Upload Song"
-   - Should see green "Song uploaded successfully" message
+5. Select any MP3 or WAV file from your computer
+6. Click "Upload Song"
+   - Should see green upload+separation success message
 
-5. Click "Manage Songs" tab
-   - Song should appear in list with "Pending" status
-
-6. Click "Separate Audio"
-   - Status changes to "Separating..." with spinner
-   - After 30-60 seconds, shows "✓ Separated"
+7. Click "Manage Songs" tab
+   - Song should appear in list
+   - Separation runs automatically after upload
+   - After 30-60 seconds, status shows "✓ Separated"
 
 **Done!** The core system is working.
 
@@ -149,10 +159,10 @@ mvn clean install
 ```
 
 ### Network Configuration:
-- **Emulator:** Backend at `10.0.2.2:5000` (already configured)
+- **Emulator:** Backend at `10.0.2.2:5001` (already configured)
 - **Real Device:** Change ApiClient to use your machine's IP:
   ```kotlin
-  private val baseUrl: String = "http://YOUR_IP:5000/api"
+  private val baseUrl: String = "http://YOUR_IP:5001/api"
   ```
 
 ---
@@ -179,10 +189,10 @@ chmod +x backend/run.py
 python backend/run.py
 ```
 
-### Issue: "Port 5000 already in use"
+### Issue: "Port 5001 already in use"
 ```bash
-# Find what's using port 5000
-lsof -i :5000
+# Find what's using port 5001
+lsof -i :5001
 
 # Kill it
 kill -9 <PID>
@@ -241,18 +251,25 @@ karaoke/
    - Enter title and artist
    - Click Upload
 
-4. **Separate Audio**
+4. **Wait for Separation**
    - Go to Manage Songs
-   - Click "Separate Audio"
+   - Upload already triggered separation
    - Wait for ✓ Separated status
 
-5. **Test Voice Analysis** (Terminal 3, optional)
+5. **Android Singing Flow**
+   - Log in on Android with the same account
+   - Start singing, use Pause/Resume as needed
+   - Analysis auto-runs when playback ends
+   - History is saved automatically per user
+
+6. **Test Voice Analysis** (Terminal 3, optional)
    ```bash
    python test_demo.py
    ```
 
-6. **View Results**
-   - Web portal shows all songs
+7. **View Results**
+   - Web portal shows only your songs
+   - Web history tab shows timestamp + song + analysis result
    - Backend/separated/ has vocal and instrumental files
    - Test script shows voice classification example
 

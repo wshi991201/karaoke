@@ -1,0 +1,23 @@
+services:
+  backend:
+    build:
+      context: ./backend
+    container_name: karaoke-backend
+    ports:
+      - "5001:5001"
+    volumes:
+      - ./backend/uploads:/app/uploads
+      - ./backend/separated:/app/separated
+      - ./backend/songs.json:/app/songs.json
+    environment:
+      - DEMUCS_DEVICE=cpu
+      - DEMUCS_MODEL=htdemucs
+
+  web-portal:
+    build:
+      context: ./web-portal
+    container_name: karaoke-web-portal
+    ports:
+      - "8000:8000"
+    depends_on:
+      - backend

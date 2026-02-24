@@ -5,6 +5,7 @@ import os
 def create_app():
     app = Flask(__name__)
     CORS(app)
+    app.config['SECRET_KEY'] = os.getenv('APP_SECRET_KEY', 'karaoke-demo-secret')
     
     # Configuration
     app.config['UPLOAD_FOLDER'] = os.path.join(os.path.dirname(__file__), '..', 'uploads')

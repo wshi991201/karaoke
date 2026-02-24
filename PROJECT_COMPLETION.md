@@ -13,7 +13,7 @@ A full-featured, production-ready karaoke application has been successfully impl
 **Location:** `/backend/`
 
 **Components:**
-- ✅ Flask REST API with 12 endpoints
+- ✅ Flask REST API with 9 endpoints
 - ✅ Song management (upload, list, delete)
 - ✅ Audio file storage and retrieval
 - ✅ Source separation (Demucs + fallback)
@@ -145,12 +145,12 @@ A full-featured, production-ready karaoke application has been successfully impl
 ## 🎯 Requirements Met
 
 ### Core Feature 1: Web Portal ✅
-**Requirement:** Where users can upload songs, fill in metadata, trigger source separation
+**Requirement:** Where users can upload songs, fill in metadata, and run source separation
 
 **Implementation:**
 - ✅ Upload interface with file picker
 - ✅ Metadata input (title, artist)
-- ✅ Source separation trigger button
+- ✅ Automatic source separation after upload
 - ✅ Status tracking
 - ✅ Song management dashboard
 - ✅ Delete functionality
@@ -253,7 +253,7 @@ python run.py
 # 3. Open web portal
 open web-portal/index.html
 
-# 4. Upload a song and test separation
+# 4. Upload a song and wait for separation
 # (UI is self-explanatory)
 
 # 5. Test voice analysis (optional)
@@ -289,7 +289,7 @@ karaoke/
 │   ├── app/
 │   │   ├── __init__.py
 │   │   ├── models.py
-│   │   ├── routes.py (12 endpoints)
+│   │   ├── routes.py (9 endpoints)
 │   │   ├── separation.py
 │   │   └── voice_analysis.py
 │   ├── uploads/ (original files)
@@ -336,7 +336,7 @@ karaoke/
 - ✅ Upload interface
 - ✅ Metadata input
 - ✅ Song management
-- ✅ Separation trigger
+- ✅ Automatic separation flow
 - ✅ Status tracking
 - ✅ Real-time updates
 - ✅ Responsive UI
@@ -566,7 +566,7 @@ karaoke/
 
 This karaoke application represents a **complete, working system** that successfully implements all requested features:
 
-1. ✅ **Web Portal** for song management and source separation
+1. ✅ **Web Portal** for song management and automatic source separation
 2. ✅ **Android App** for singing with voice analysis
 3. ✅ **Voice Classification** with interpretable algorithm
 4. ✅ **Note Detection** showing highest/lowest

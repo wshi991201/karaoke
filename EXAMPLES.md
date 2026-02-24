@@ -217,21 +217,21 @@ Instrumental File: (1.8 MB, 4:03)
 ║  │ Artist: John Lennon | Duration: 4:03            │ ║
 ║  │ [✓ Separated]                                    │ ║
 ║  │                                                  │ ║
-║  │ [Separate Audio] [Delete]                        │ ║
+║  │ [✓ Ready for singing] [Delete]                   │ ║
 ║  └──────────────────────────────────────────────────┘ ║
 ║                                                       ║
 ║  ┌──────────────────────────────────────────────────┐ ║
 ║  │ Hey Jude                                         │ ║
 ║  │ Artist: The Beatles | Duration: 7:11            │ ║
-║  │ [⏳ Pending]                                      │ ║
+║  │ [⏳ Separation in progress]                       │ ║
 ║  │                                                  │ ║
-║  │ [Separate Audio] [Delete]                        │ ║
+║  │ [⏳ Separation in progress] [Delete]             │ ║
 ║  └──────────────────────────────────────────────────┘ ║
 ║                                                       ║
 ║  ┌──────────────────────────────────────────────────┐ ║
 ║  │ Let It Be                                        │ ║
 ║  │ Artist: The Beatles | Duration: 3:50            │ ║
-║  │ [⏳ Pending]                                      │ ║
+║  │ [⏳ Separation in progress]                       │ ║
 ║  │                                                  │ ║
 ║  │ [⏳ Separating...] [Delete]                       │ ║
 ║  └──────────────────────────────────────────────────┘ ║
@@ -322,16 +322,16 @@ Instrumental File: (1.8 MB, 4:03)
 ### Song Upload Response
 ```json
 {
-  "message": "Song uploaded successfully",
+  "message": "Song uploaded and separated successfully",
   "song": {
     "id": "1707985234567",
     "title": "Imagine",
     "artist": "John Lennon",
     "duration": 243.5,
     "original_file": "Imagine_John Lennon_1707985234567.mp3",
-    "vocal_file": null,
-    "instrumental_file": null,
-    "separated": false,
+    "vocal_file": "1707985234567_vocal.wav",
+    "instrumental_file": "1707985234567_instrumental.wav",
+    "separated": true,
     "created_at": "2026-02-15T10:20:34.567Z"
   }
 }
@@ -415,7 +415,7 @@ Instrumental File: (1.8 MB, 4:03)
 $ python backend/run.py
  * Serving Flask app 'app'
  * Debug mode: on
- * Running on http://0.0.0.0:5000
+ * Running on http://[::]:5001
  * Press CTRL+C to quit
  * Restarting with reloader
 ```

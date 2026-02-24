@@ -51,7 +51,7 @@ A full-featured karaoke application has been implemented with three integrated c
   - Provides confidence percentage
 
 ✅ **RESTful API**
-- 12 endpoints covering all operations
+- 9 endpoints covering all operations
 - CORS-enabled for web/mobile access
 - Proper HTTP status codes
 - JSON request/response format
@@ -74,10 +74,10 @@ A full-featured karaoke application has been implemented with three integrated c
 ✅ **Song Management Dashboard**
 - List view of all uploaded songs
 - Shows: title, artist, duration, separation status
-- Status badges: "Pending" or "✓ Separated"
-- Action buttons:
-  - "Separate Audio" - Triggers source separation
-  - "Delete" - Removes song and files
+- Status badges: "Processing" or "✓ Separated"
+- Action controls:
+  - Separation runs automatically after upload
+  - "Delete" removes song and files
 - Auto-refresh after operations
 - Clean, responsive design with gradient background
 
@@ -329,11 +329,11 @@ Original Signal
        │
        ├─ POST /songs        Upload file
        ├─ GET /songs         List songs
-       ├─ POST .../separate  Start separation
+       ├─ POST /songs         Upload + auto-separate
        │
        ▼
 ┌──────────────────────┐
-│   Backend (Flask)    │ :5000
+│   Backend (Flask)    │ :5001
 │                      │
 │ ┌──────────────────┐ │
 │ │   API Routes     │ │
@@ -425,7 +425,8 @@ DELETE /api/songs/<id>/delete      Delete song
 
 ### Audio Processing
 ```
-POST   /api/songs/<id>/separate    Trigger source separation
+POST   /api/songs                 Upload + automatic source separation
+POST   /api/songs/<id>/separate   Optional manual re-run separation
 GET    /api/songs/<id>/instrumental Stream backing track
 GET    /api/songs/<id>/vocal       Stream vocal reference
 ```
@@ -464,7 +465,7 @@ python test_demo.py
 
 1. **Backend:** Start and check health
    ```bash
-   curl http://localhost:5000/api/health
+   curl http://localhost:5001/api/health
    ```
 
 2. **Upload:** Use web portal UI

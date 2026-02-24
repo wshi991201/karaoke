@@ -8,6 +8,7 @@ import android.media.AudioRecord
 import android.media.MediaPlayer
 import android.media.MediaRecorder
 import android.Manifest
+import android.net.Uri
 import android.util.Log
 import androidx.core.app.ActivityCompat
 import android.content.pm.PackageManager
@@ -27,6 +28,8 @@ class AudioManager(private val context: Context) {
     private var instrumentalPrepared: Boolean = false
     private var vocalPrepared: Boolean = false
     private var playWhenPrepared: Boolean = false
+    var onPlaybackComplete: (() -> Unit)? = null
+    private var completionNotified: Boolean = false
     
     companion object {
         private const val TAG = "KaraokeAudioManager"
@@ -35,13 +38,13 @@ class AudioManager(private val context: Context) {
         private const val BITS_PER_SAMPLE = 16
     }
     
-    fun playInstrumental(url: String) {
+    fun playInstrumental(url: String, headers: Map<String, String> = emptyMap()) {
         Log.d(TAG, "Playing instrumental: $url")
         instrumentalPlayer?.release()
         instrumentalPausedPositionMs = 0
         instrumentalPrepared = false
         instrumentalPlayer = MediaPlayer().apply {
-            setDataSource(url)
+            setDataSource(context, Uri.parse(url), headers)
             setOnPreparedListener {
                 instrumentalPrepared = true
                 if (playWhenPrepared) {
@@ -49,17 +52,24 @@ class AudioManager(private val context: Context) {
                     start()
                 }
             }
+            setOnCompletionListener {
+                if (!completionNotified) {
+                    completionNotified = true
+                    playWhenPrepared = false
+                    onPlaybackComplete?.invoke()
+                }
+            }
             prepareAsync()
         }
     }
     
-    fun playVocal(url: String) {
+    fun playVocal(url: String, headers: Map<String, String> = emptyMap()) {
         Log.d(TAG, "Playing vocal: $url")
         vocalPlayer?.release()
         vocalPausedPositionMs = 0
         vocalPrepared = false
         vocalPlayer = MediaPlayer().apply {
-            setDataSource(url)
+            setDataSource(context, Uri.parse(url), headers)
             setOnPreparedListener {
                 vocalPrepared = true
                 if (playWhenPrepared) {
@@ -69,6 +79,7 @@ class AudioManager(private val context: Context) {
             }
             prepareAsync()
         }
+        completionNotified = false
     }
     
     fun setInstrumentalVolume(volume: Float) {
@@ -125,6 +136,7 @@ class AudioManager(private val context: Context) {
 
     fun resumePlayback() {
         playWhenPrepared = true
+        completionNotified = false
         try {
             instrumentalPlayer?.let {
                 if (instrumentalPrepared && !it.isPlaying) {
@@ -150,6 +162,7 @@ class AudioManager(private val context: Context) {
             vocalPausedPositionMs = 0
             instrumentalPlayer?.seekTo(0)
             vocalPlayer?.seekTo(0)
+            completionNotified = false
             Log.d(TAG, "Playback rewound to start")
         } catch (e: Exception) {
             Log.e(TAG, "Error rewinding playback", e)

@@ -56,7 +56,7 @@ The karaoke application is a distributed system with three main components:
 - `GET /api/songs/<id>` - Get specific song
 - `POST /api/songs` - Upload new song
 - `DELETE /api/songs/<id>` - Delete song
-- `POST /api/songs/<id>/separate` - Start separation
+- `POST /api/songs/<id>/separate` - Optional manual re-run separation
 
 **Audio Streaming:**
 - `GET /api/songs/<id>/instrumental` - Stream backing track
@@ -183,7 +183,7 @@ Input: Recorded voice (3-5 seconds)
 - List all uploaded songs
 - Shows: title, artist, duration, separation status
 - Actions:
-  - "Separate Audio" button (triggers backend processing)
+  - Automatic separation after upload
   - "Delete" button (removes song and files)
 - Auto-refresh of song list
 
@@ -208,7 +208,7 @@ Input: Recorded voice (3-5 seconds)
 │  │ Song Card                    │  │
 │  │ • Title - Artist             │  │
 │  │ • Status badge               │  │
-│  │ • [Separate] [Delete] buttons │  │
+│  │ • [Delete] action              │  │
 │  └──────────────────────────────┘  │
 └─────────────────────────────────────┘
 ```
@@ -279,7 +279,7 @@ Supporting Classes:
   - Pitch range span
 
 **Network Configuration:**
-- Backend URL: `http://10.0.2.2:5000/api`
+- Backend URL: `http://10.0.2.2:5001/api`
   - `10.0.2.2`: Android emulator host mapping
   - Real device: use machine's IP address
 
@@ -306,13 +306,11 @@ User (Web Portal)
    Create Song record
          │
          ▼
-   Return song JSON with ID
-         │
-         ▼
-   Web portal shows "Ready to separate"
-    │
-    ├─ User clicks "Separate Audio"
-    └─ Backend POST /api/songs/<id>/separate
+   Run separation automatically on upload
+   Update Song.separated = true when done
+        │
+        ▼
+   Return updated Song JSON
          │
          ▼
    Load original audio

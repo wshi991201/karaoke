@@ -163,7 +163,7 @@ karaoke/
 - Voice analysis route (1)
 - Health check route (1)
 - Plus helpers for validation
-- **Total: 12 endpoints**
+- **Total: 9 endpoints**
 
 ### 4. [backend/app/separation.py](backend/app/separation.py)
 **Purpose:** Audio source separation
@@ -189,7 +189,7 @@ karaoke/
 **Size:** ~8 lines
 **Contains:**
 - App creation
-- Server startup on :5000
+- Server startup on :5001
 
 ### 7. [backend/requirements.txt](backend/requirements.txt)
 **Purpose:** Python dependencies
@@ -219,7 +219,7 @@ karaoke/
   - Form handling
   - File upload
   - Song listing
-  - Separation triggering
+  - Automatic separation after upload
   - Deletion
   - Message display
   - Auto-refresh
@@ -405,7 +405,7 @@ karaoke/
 │   ├── app/
 │   │   ├── __init__.py ................. ~21 lines
 │   │   ├── models.py ................... ~80 lines
-│   │   ├── routes.py ................... ~180 lines (12 endpoints)
+│   │   ├── routes.py ................... ~180 lines (9 endpoints)
 │   │   ├── separation.py ............... ~130 lines
 │   │   └── voice_analysis.py ........... ~160 lines
 │   ├── uploads/ ......................... (audio files)

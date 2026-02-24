@@ -1,6 +1,7 @@
 package com.karaoke
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
 import android.widget.Button
@@ -11,6 +12,7 @@ import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import com.karaoke.audio.AudioManager as KaraokeAudioManager
 import com.karaoke.network.ApiClient
+import com.karaoke.network.AuthSession
 import java.io.File
 
 class SingingActivity : AppCompatActivity() {
@@ -19,6 +21,7 @@ class SingingActivity : AppCompatActivity() {
     
     private lateinit var songTitle: TextView
     private lateinit var startButton: Button
+    private lateinit var pauseResumeButton: Button
     private lateinit var stopButton: Button
     private lateinit var rewindButton: Button
     private lateinit var balanceSlider: SeekBar
@@ -26,17 +29,29 @@ class SingingActivity : AppCompatActivity() {
     
     private var songId: String? = null
     private var isRecording = false
+    private var isPaused = false
+    private var isAnalyzing = false
     private var recordingFile: File? = null
     
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_singing)
-        
+
+        val token = AuthSession.token(this)
+        if (token.isNullOrBlank()) {
+            startActivity(Intent(this, LoginActivity::class.java))
+            finish()
+            return
+        }
+
         apiClient = ApiClient()
+        apiClient.setAuthToken(token)
         audioManager = KaraokeAudioManager(this)
+        audioManager.onPlaybackComplete = { runOnUiThread { onSongCompleted() } }
         
         songTitle = findViewById(R.id.songTitle)
         startButton = findViewById(R.id.startButton)
+        pauseResumeButton = findViewById(R.id.pauseResumeButton)
         stopButton = findViewById(R.id.stopButton)
         rewindButton = findViewById(R.id.rewindButton)
         balanceSlider = findViewById(R.id.balanceSlider)
@@ -67,10 +82,10 @@ class SingingActivity : AppCompatActivity() {
             if (song != null) {
                 runOnUiThread {
                     songTitle.text = "${song.title} - ${song.artist}"
-                    
+                    val authHeaders = apiClient.authHeaders()
                     // Load tracks but do not autoplay; Start Singing controls playback.
-                    audioManager.playInstrumental(apiClient.getInstrumentalUrl(song.id))
-                    audioManager.playVocal(apiClient.getVocalUrl(song.id))
+                    audioManager.playInstrumental(apiClient.getInstrumentalUrl(song.id), authHeaders)
+                    audioManager.playVocal(apiClient.getVocalUrl(song.id), authHeaders)
                 }
             }
         }.start()
@@ -78,6 +93,7 @@ class SingingActivity : AppCompatActivity() {
     
     private fun setupUI() {
         startButton.setOnClickListener { startSinging() }
+        pauseResumeButton.setOnClickListener { togglePauseResume() }
         stopButton.setOnClickListener { stopSinging() }
         rewindButton.setOnClickListener {
             if (isRecording) {
@@ -104,10 +120,13 @@ class SingingActivity : AppCompatActivity() {
         })
         
         balanceSlider.progress = 50 // Default: 50/50 mix
+        pauseResumeButton.isEnabled = false
+        stopButton.isEnabled = false
     }
     
     private fun startSinging() {
         if (isRecording) return
+        if (isAnalyzing) return
         audioManager.resumePlayback()
 
         // Ensure each take starts with a fresh file and cannot reuse prior audio.
@@ -124,23 +143,66 @@ class SingingActivity : AppCompatActivity() {
         }
         
         isRecording = true
+        isPaused = false
         startButton.isEnabled = false
+        pauseResumeButton.isEnabled = true
+        pauseResumeButton.text = "Pause"
         stopButton.isEnabled = true
         
         resultView.text = "Recording... 🎤"
     }
     
     private fun stopSinging() {
-        if (!isRecording) return
+        if (!isRecording || isAnalyzing) return
         isRecording = false
         audioManager.stopRecording()
         audioManager.pausePlayback()
+        isPaused = false
         
         startButton.isEnabled = true
+        pauseResumeButton.isEnabled = false
+        pauseResumeButton.text = "Pause"
         stopButton.isEnabled = false
         
+        analyzeCurrentRecording()
+    }
+
+    private fun togglePauseResume() {
+        if (!isRecording || isAnalyzing) return
+        if (isPaused) {
+            audioManager.resumePlayback()
+            isPaused = false
+            pauseResumeButton.text = "Pause"
+            resultView.text = "Resumed playback"
+        } else {
+            audioManager.pausePlayback()
+            isPaused = true
+            pauseResumeButton.text = "Resume"
+            resultView.text = "Paused playback"
+        }
+    }
+
+    private fun onSongCompleted() {
+        if (isAnalyzing) return
+        audioManager.pausePlayback()
+        if (isRecording) {
+            isRecording = false
+            audioManager.stopRecording()
+            startButton.isEnabled = true
+            stopButton.isEnabled = false
+            pauseResumeButton.isEnabled = false
+            pauseResumeButton.text = "Pause"
+            resultView.text = "Song ended. Analyzing voice..."
+            analyzeCurrentRecording()
+        } else {
+            resultView.text = "Song ended."
+        }
+    }
+
+    private fun analyzeCurrentRecording() {
+        isAnalyzing = true
         resultView.text = "Analyzing voice..."
-        
+
         val fileToAnalyze = recordingFile
         if (fileToAnalyze != null && fileToAnalyze.exists() && fileToAnalyze.length() > 44) {
             // Analyze voice
@@ -149,15 +211,27 @@ class SingingActivity : AppCompatActivity() {
                 runOnUiThread {
                     if (analysis != null && analysis.status == "success") {
                         displayResults(analysis)
+                        songId?.let { resolvedSongId ->
+                            Thread {
+                                val saved = apiClient.saveHistory(resolvedSongId, analysis)
+                                runOnUiThread {
+                                    if (!saved) {
+                                        resultView.append("\n\n(History save failed)")
+                                    }
+                                }
+                            }.start()
+                        }
                     } else {
                         resultView.text = "Analysis failed: ${analysis?.error ?: analysis?.reason ?: "Unknown error"}"
                     }
                     // Make sure past take data is never reused for the next analyze.
                     fileToAnalyze.delete()
+                    isAnalyzing = false
                 }
             }.start()
         } else {
             resultView.text = "No valid recording found to analyze."
+            isAnalyzing = false
         }
     }
     

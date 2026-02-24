@@ -243,6 +243,36 @@
         .search-row input {
             flex: 1;
         }
+
+        .auth-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .auth-card {
+            background: #f8f9fa;
+            border: 1px solid #e5e5e5;
+            border-radius: 8px;
+            padding: 16px;
+        }
+
+        .auth-banner {
+            margin-bottom: 16px;
+            padding: 10px 12px;
+            border-radius: 6px;
+            background: #eef3ff;
+            color: #2d3e86;
+            font-size: 14px;
+        }
+
+        .history-card {
+            background: #f8f9fa;
+            border-left: 4px solid #764ba2;
+            padding: 16px;
+            margin-bottom: 12px;
+            border-radius: 5px;
+        }
     </style>
 </head>
 <body>
@@ -256,11 +286,51 @@
         
         <div class="card">
             <div class="tabs">
-                <button class="tab active" onclick="switchTab('upload')">Upload Song</button>
+                <button class="tab active" onclick="switchTab('auth')">Account</button>
+                <button class="tab" onclick="switchTab('upload')">Upload Song</button>
                 <button class="tab" onclick="switchTab('songs')">Manage Songs</button>
+                <button class="tab" onclick="switchTab('history')">History</button>
+            </div>
+
+            <div id="auth-tab" class="tab-content active">
+                <h2 style="margin-bottom: 20px;">Account</h2>
+                <div id="authBanner" class="auth-banner">Not logged in</div>
+                <div class="auth-grid">
+                    <div class="auth-card">
+                        <h3 style="margin-bottom: 12px;">Sign Up</h3>
+                        <form id="signupForm">
+                            <div class="form-group">
+                                <label for="signupUsername">Username *</label>
+                                <input type="text" id="signupUsername" required placeholder="e.g. wangzhuo">
+                            </div>
+                            <div class="form-group">
+                                <label for="signupPin">PIN (4+ digits) *</label>
+                                <input type="text" id="signupPin" required placeholder="1234">
+                            </div>
+                            <button type="submit">Create Account</button>
+                        </form>
+                    </div>
+                    <div class="auth-card">
+                        <h3 style="margin-bottom: 12px;">Log In</h3>
+                        <form id="loginForm">
+                            <div class="form-group">
+                                <label for="loginUsername">Username *</label>
+                                <input type="text" id="loginUsername" required placeholder="your username">
+                            </div>
+                            <div class="form-group">
+                                <label for="loginPin">PIN *</label>
+                                <input type="text" id="loginPin" required placeholder="your PIN">
+                            </div>
+                            <div class="button-group" style="margin-top: 10px;">
+                                <button type="submit">Log In</button>
+                                <button type="button" onclick="logout()">Log Out</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
             </div>
             
-            <div id="upload-tab" class="tab-content active">
+            <div id="upload-tab" class="tab-content">
                 <h2 style="margin-bottom: 20px;">Upload New Song</h2>
                 
                 <form id="uploadForm">
@@ -296,65 +366,179 @@
                     <p style="color: #999;">Loading songs...</p>
                 </div>
             </div>
+
+            <div id="history-tab" class="tab-content">
+                <h2 style="margin-bottom: 20px;">Singing History</h2>
+                <div id="historyList" class="song-list">
+                    <p style="color: #999;">No history yet</p>
+                </div>
+            </div>
         </div>
     </div>
     
     <script>
         const API_BASE = 'http://localhost:5001/api';
-        
-        // ========== Tab Management ==========
+        const AUTH_TOKEN_KEY = 'karaoke_auth_token';
+        const AUTH_USER_KEY = 'karaoke_auth_user';
+
+        function getAuthToken() {
+            return localStorage.getItem(AUTH_TOKEN_KEY) || '';
+        }
+
+        function getAuthUser() {
+            const raw = localStorage.getItem(AUTH_USER_KEY);
+            if (!raw) return null;
+            try {
+                return JSON.parse(raw);
+            } catch {
+                return null;
+            }
+        }
+
+        function setAuth(token, user) {
+            localStorage.setItem(AUTH_TOKEN_KEY, token);
+            localStorage.setItem(AUTH_USER_KEY, JSON.stringify(user));
+            refreshAuthBanner();
+        }
+
+        function clearAuth() {
+            localStorage.removeItem(AUTH_TOKEN_KEY);
+            localStorage.removeItem(AUTH_USER_KEY);
+            refreshAuthBanner();
+        }
+
+        function refreshAuthBanner() {
+            const banner = document.getElementById('authBanner');
+            const user = getAuthUser();
+            banner.textContent = user
+                ? `Logged in as ${user.username}`
+                : 'Not logged in';
+        }
+
+        function requireAuth() {
+            if (getAuthToken()) return true;
+            showMessage('Please log in first.', 'error');
+            switchTab('auth');
+            return false;
+        }
+
+        async function apiFetch(path, options = {}) {
+            const token = getAuthToken();
+            const headers = options.headers ? { ...options.headers } : {};
+            if (token) {
+                headers.Authorization = `Bearer ${token}`;
+            }
+            const response = await fetch(`${API_BASE}${path}`, { ...options, headers });
+            if (response.status === 401) {
+                clearAuth();
+                throw new Error('Unauthorized. Please log in again.');
+            }
+            return response;
+        }
+
         function switchTab(tabName) {
             document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
             document.querySelectorAll('.tab').forEach(el => el.classList.remove('active'));
-            
-            document.getElementById(tabName + '-tab').classList.add('active');
-            event.target.classList.add('active');
-            
+            document.getElementById(`${tabName}-tab`).classList.add('active');
+            const tabButton = document.querySelector(`.tab[onclick="switchTab('${tabName}')"]`);
+            if (tabButton) tabButton.classList.add('active');
+
             if (tabName === 'songs') {
                 loadSongs();
+            } else if (tabName === 'history') {
+                loadHistory();
             }
         }
-        
-        // ========== Message Display ==========
+
         function showMessage(text, type = 'info') {
             const msgEl = document.getElementById('message');
             msgEl.textContent = text;
             msgEl.className = `message show ${type}`;
-            
             if (type !== 'error') {
                 setTimeout(() => msgEl.classList.remove('show'), 4000);
             }
         }
-        
-        // ========== Upload Handler ==========
+
+        document.getElementById('signupForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const username = document.getElementById('signupUsername').value.trim();
+            const pin = document.getElementById('signupPin').value.trim();
+            try {
+                const response = await apiFetch('/auth/signup', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, pin })
+                });
+                const data = await response.json();
+                if (!response.ok) {
+                    showMessage(data.error || 'Sign up failed', 'error');
+                    return;
+                }
+                setAuth(data.token, data.user);
+                showMessage(`Account created. Welcome ${data.user.username}!`, 'success');
+                switchTab('upload');
+            } catch (error) {
+                showMessage(error.message, 'error');
+            }
+        });
+
+        document.getElementById('loginForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const username = document.getElementById('loginUsername').value.trim();
+            const pin = document.getElementById('loginPin').value.trim();
+            try {
+                const response = await apiFetch('/auth/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, pin })
+                });
+                const data = await response.json();
+                if (!response.ok) {
+                    showMessage(data.error || 'Login failed', 'error');
+                    return;
+                }
+                setAuth(data.token, data.user);
+                showMessage(`Logged in as ${data.user.username}`, 'success');
+                switchTab('songs');
+            } catch (error) {
+                showMessage(error.message, 'error');
+            }
+        });
+
+        function logout() {
+            clearAuth();
+            showMessage('Logged out', 'info');
+            switchTab('auth');
+        }
+
         document.getElementById('uploadForm').addEventListener('submit', async (e) => {
             e.preventDefault();
-            
+            if (!requireAuth()) return;
+
             const title = document.getElementById('title').value;
             const artist = document.getElementById('artist').value;
             const file = document.getElementById('file').files[0];
-            
+
             if (!file) {
                 showMessage('Please select a file', 'error');
                 return;
             }
-            
+
             const formData = new FormData();
             formData.append('title', title);
             formData.append('artist', artist);
             formData.append('file', file);
-            
+
             try {
-                const response = await fetch(`${API_BASE}/songs`, {
+                const response = await apiFetch('/songs', {
                     method: 'POST',
                     body: formData
                 });
-                
                 const data = await response.json();
-                
                 if (response.ok) {
-                    showMessage(`Song "${title}" uploaded successfully!`, 'success');
+                    showMessage(`Song "${title}" uploaded and separated successfully!`, 'success');
                     document.getElementById('uploadForm').reset();
+                    loadSongs();
                 } else {
                     showMessage(`Upload failed: ${data.error}`, 'error');
                 }
@@ -362,48 +546,77 @@
                 showMessage(`Error: ${error.message}`, 'error');
             }
         });
-        
-        // ========== Load and Display Songs ==========
+
         async function loadSongs() {
+            if (!getAuthToken()) {
+                document.getElementById('songsList').innerHTML = '<p style="color: #999;">Log in to view your songs.</p>';
+                return;
+            }
             try {
                 const query = document.getElementById('searchInput')?.value?.trim() || '';
-                const url = query
-                    ? `${API_BASE}/songs?q=${encodeURIComponent(query)}`
-                    : `${API_BASE}/songs`;
-                const response = await fetch(url);
+                const url = query ? `/songs?q=${encodeURIComponent(query)}` : '/songs';
+                const response = await apiFetch(url);
                 const songs = await response.json();
-                
                 const list = document.getElementById('songsList');
-                
-                if (songs.length === 0) {
+                if (!Array.isArray(songs) || songs.length === 0) {
                     list.innerHTML = '<p style="color: #999;">No songs uploaded yet</p>';
                     return;
                 }
-                
+
                 list.innerHTML = songs.map(song => `
                     <div class="song-card">
                         <div class="song-title">${song.title}</div>
                         <div class="song-meta">
-                            Artist: <strong>${song.artist}</strong> | 
+                            Artist: <strong>${song.artist}</strong> |
                             Duration: <strong>${formatDuration(song.duration)}</strong>
                         </div>
                         <div>
-                            ${song.separated ? 
-                                '<span class="song-status status-separated">✓ Separated</span>' :
-                                '<span class="song-status status-ready">Pending</span>'
-                            }
+                            ${song.separated
+                                ? '<span class="song-status status-separated">✓ Separated</span>'
+                                : '<span class="song-status status-ready">Pending</span>'}
                         </div>
                         <div class="song-actions">
-                            ${!song.separated ? 
-                                `<button class="btn-small" onclick="separateSong('${song.id}', '${song.title}')">Separate Audio</button>` :
-                                '<span style="color: #666; font-size: 12px;">✓ Ready for singing</span>'
-                            }
+                            ${song.separated
+                                ? '<span style="color: #666; font-size: 12px;">✓ Ready for singing</span>'
+                                : '<span style="color: #666; font-size: 12px;">Separation in progress...</span>'}
                             <button class="btn-small btn-danger" onclick="deleteSong('${song.id}', '${song.title}')">Delete</button>
                         </div>
                     </div>
                 `).join('');
             } catch (error) {
                 document.getElementById('songsList').innerHTML = `<p style="color: red;">Error loading songs: ${error.message}</p>`;
+            }
+        }
+
+        async function loadHistory() {
+            if (!getAuthToken()) {
+                document.getElementById('historyList').innerHTML = '<p style="color: #999;">Log in to see history.</p>';
+                return;
+            }
+            try {
+                const response = await apiFetch('/history');
+                const entries = await response.json();
+                const list = document.getElementById('historyList');
+                if (!Array.isArray(entries) || entries.length === 0) {
+                    list.innerHTML = '<p style="color: #999;">No singing history yet</p>';
+                    return;
+                }
+                list.innerHTML = entries.map(entry => {
+                    const analysis = entry.analysis_result || {};
+                    return `
+                        <div class="history-card">
+                            <div class="song-title">${entry.song_title || 'Unknown song'}</div>
+                            <div class="song-meta">${new Date(entry.recorded_at).toLocaleString()}</div>
+                            <div style="font-size: 14px; color: #333;">
+                                Voice: <strong>${analysis.voice_type || 'N/A'}</strong>,
+                                Confidence: <strong>${analysis.confidence ?? 'N/A'}</strong>,
+                                Range: <strong>${analysis.lowest_note || '-'} to ${analysis.highest_note || '-'}</strong>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            } catch (error) {
+                document.getElementById('historyList').innerHTML = `<p style="color: red;">Error loading history: ${error.message}</p>`;
             }
         }
 
@@ -414,46 +627,12 @@
             }
             loadSongs();
         }
-        
-        // ========== Separate Audio ==========
-        async function separateSong(songId, title) {
-            const btn = event.target;
-            btn.disabled = true;
-            btn.innerHTML = '<span class="loading"></span> Separating...';
-            
-            try {
-                const response = await fetch(`${API_BASE}/songs/${songId}/separate`, {
-                    method: 'POST'
-                });
-                
-                const data = await response.json();
-                
-                if (response.ok) {
-                    showMessage(`"${title}" separated successfully!`, 'success');
-                    loadSongs();
-                } else {
-                    showMessage(`Separation failed: ${data.error}`, 'error');
-                    btn.disabled = false;
-                    btn.innerHTML = 'Separate Audio';
-                }
-            } catch (error) {
-                showMessage(`Error: ${error.message}`, 'error');
-                btn.disabled = false;
-                btn.innerHTML = 'Separate Audio';
-            }
-        }
-        
-        // ========== Delete Song ==========
+
         async function deleteSong(songId, title) {
             if (!confirm(`Delete "${title}"? This cannot be undone.`)) return;
-            
             try {
-                const response = await fetch(`${API_BASE}/songs/${songId}/delete`, {
-                    method: 'DELETE'
-                });
-                
+                const response = await apiFetch(`/songs/${songId}/delete`, { method: 'DELETE' });
                 const data = await response.json();
-                
                 if (response.ok) {
                     showMessage(`"${title}" deleted`, 'success');
                     loadSongs();
@@ -464,18 +643,21 @@
                 showMessage(`Error: ${error.message}`, 'error');
             }
         }
-        
-        // ========== Utility Functions ==========
+
         function formatDuration(seconds) {
             if (!seconds || seconds === 0) return 'Unknown';
             const mins = Math.floor(seconds / 60);
             const secs = Math.floor(seconds % 60);
             return `${mins}:${secs.toString().padStart(2, '0')}`;
         }
-        
-        // Load songs on page load
-        window.addEventListener('load', loadSongs);
+
         document.addEventListener('DOMContentLoaded', () => {
+            refreshAuthBanner();
+            if (getAuthToken()) {
+                switchTab('songs');
+            } else {
+                switchTab('auth');
+            }
             const searchInput = document.getElementById('searchInput');
             if (searchInput) {
                 searchInput.addEventListener('keydown', (event) => {
